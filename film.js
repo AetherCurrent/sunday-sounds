@@ -2,12 +2,17 @@
 
 const el = id => document.getElementById(id);
 const movie = el('film');
+const download = el('download');
+// The release URL redirects to an attachment. iOS gets a same-origin MP4 with byte ranges.
+const appleMobile = /iPhone|iPad|iPod/.test(navigator.userAgent)
+  || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+if (appleMobile) movie.src = download.href;
 const seek = el('seek');
 const captions = movie.textTracks[0];
 const sharing = el('sharing');
 const watch = document.querySelector('link[rel="canonical"]').href;
-const invitation = {title: 'Sunday Sounds — Aether Current', text: 'Watch Sunday Sounds, a short film from Vancouver Island.', url: watch};
-const snippet = `<div style="position:relative;padding-top:calc(56.25% + 46px)"><iframe src="${watch}?embed=1" title="Sunday Sounds — Aether Current" loading="lazy" allow="fullscreen; web-share; clipboard-write" allowfullscreen style="position:absolute;inset:0;width:100%;height:100%;border:0"></iframe></div>`;
+const invitation = {title: 'Sunday Sounds', url: watch};
+const snippet = `<div style="position:relative;padding-top:calc(56.25% + 46px)"><iframe src="${watch}" title="Sunday Sounds" loading="lazy" allow="fullscreen; web-share; clipboard-write" allowfullscreen style="position:absolute;inset:0;width:100%;height:100%;border:0"></iframe></div>`;
 const stamp = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
 
 const instructions = el('feedback').textContent;
@@ -39,7 +44,7 @@ el('close-share').onclick = () => sharing.close();
 el('link').onclick = () => copy(watch, 'Link copied. Paste it into a message or email.');
 el('embed').onclick = () => copy(snippet, 'Embed code copied. Paste it into an HTML block on your website.');
 el('email').href = 'mailto:?subject=' + encodeURIComponent(invitation.title)
-  + '&body=' + encodeURIComponent(invitation.text + '\n\n' + watch);
+  + '&body=' + encodeURIComponent(watch);
 el('send').hidden = !navigator.share || (navigator.canShare && !navigator.canShare(invitation));
 el('send').onclick = async () => {
   try {
@@ -74,8 +79,9 @@ function playback() {
   update();
 }
 
-function warning(message) {
-  el('error').textContent = message;
+function warning(message, media = false) {
+  el('problem').textContent = message;
+  el('direct').hidden = !media;
   el('error').hidden = false;
 }
 
@@ -84,7 +90,7 @@ async function start() {
     await movie.play();
     el('error').hidden = true;
   } catch (e) {
-    if (e.name !== 'AbortError') warning('The film could not play. Please reload the page and try again.');
+    if (e.name !== 'AbortError') warning('This viewer could not play the film.', true);
   }
 }
 
@@ -146,7 +152,7 @@ movie.ontimeupdate = movie.onseeked = update;
 movie.onplaying = movie.onseeking = () => { el('poster').hidden = true; };
 movie.onplay = movie.onpause = movie.onended = playback;
 movie.onvolumechange = sound;
-movie.onerror = () => warning('The film could not load. Please reload the page and try again.');
+movie.onerror = () => warning('This viewer could not load the film.', true);
 if (movie.error) movie.onerror();
 
 document.addEventListener('keydown', e => {
@@ -170,3 +176,59 @@ document.addEventListener('keydown', e => {
 playback();
 sound();
 captionState();
+
+// File sharing needs a fresh tap after the network request. Never attach the watch URL.
+const fileShare = el('file-share');
+const prepareLabel = fileShare.textContent;
+const asMovie = data => new File([data], 'Sunday-Sounds.mp4', {type: 'video/mp4'});
+let attachment;
+let preparation;
+if (navigator.share && navigator.canShare?.({files: [asMovie('0')]})) {
+  fileShare.hidden = false;
+  download.hidden = true;
+}
+fileShare.onclick = async () => {
+  if (attachment) {
+    try {
+      await navigator.share({files: [attachment]});
+      sharing.close();
+    } catch (error) {
+      if (error.name === 'AbortError') return;
+      feedback('This app could not send the file. Download it to attach it yourself.');
+      download.hidden = false;
+    }
+    return;
+  }
+  fileShare.disabled = true;
+  fileShare.textContent = 'Preparing video…';
+  feedback('Keep this window open while the MP4 downloads.');
+  const request = new AbortController();
+  preparation = request;
+  try {
+    const response = await fetch(download.href, {signal: request.signal});
+    if (!response.ok) throw new Error('Download failed');
+    const file = asMovie(await response.blob());
+    if (request.signal.aborted) return;
+    if (file.size !== 16534423 || !navigator.canShare({files: [file]})) throw new Error('File unavailable');
+    attachment = file;
+    fileShare.textContent = 'Send video file';
+    feedback('Ready. Tap Send video file to share just the MP4.');
+  } catch {
+    if (request.signal.aborted) return;
+    feedback('The file could not be prepared. Use Download video or Copy link.');
+    fileShare.hidden = true;
+    download.hidden = false;
+  } finally {
+    if (preparation === request) {
+      preparation = undefined;
+      fileShare.disabled = false;
+    }
+  }
+};
+sharing.onclose = () => {
+  preparation?.abort();
+  preparation = undefined;
+  fileShare.disabled = false;
+  attachment = undefined;
+  fileShare.textContent = prepareLabel;
+};

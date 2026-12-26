@@ -9,13 +9,14 @@
 <meta property="og:title" content="Sunday Sounds — Aether Current">
 <meta property="og:description" content="The internet less travelled. A short film from Vancouver Island.">
 <meta property="og:image" content="https://aethercurrent.github.io/sunday-sounds/sunday-sounds.jpg">
-<link rel="canonical" href="https://aethercurrent.github.io/sunday-sounds/">
+<meta property="og:url" content="https://aecurr.com/sunday-sounds/">
+<link rel="canonical" href="https://aecurr.com/sunday-sounds/">
 <link rel="icon" type="image/png" href="favicon.png">
-<link rel="stylesheet" href="film.css">
+<link rel="stylesheet" href="film.css?v=2">
 <script>
   if (new URLSearchParams(location.search).get('embed') === '1') document.documentElement.classList.add('embed');
 </script>
-<script defer src="film.js"></script>
+<script defer src="film.js?v=2"></script>
 </head>
 <body>
 <main>
@@ -34,7 +35,10 @@
         <span>Sunday Sounds</span>
         <svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="23" fill="#091e2844" stroke="currentColor"/><path d="M19 15v18l14-9z" fill="currentColor"/></svg>
       </div>
-      <div id="error" role="alert" hidden></div>
+      <div id="error" role="alert" hidden>
+        <span id="problem"></span>
+        <a id="direct" href="Sunday-Sounds-HD.mp4" target="_blank" rel="noopener" hidden>Open the MP4</a>
+      </div>
     </div>
     <div class="bar" role="group" aria-label="Video controls">
       <button id="replay" title="Replay from the beginning"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5v6h6M3.5 10a9 9 0 1 1 .6 6"/></svg>Replay</button>
@@ -52,12 +56,14 @@
         <button id="close-share" aria-label="Close" autofocus>×</button>
       </div>
       <div class="actions">
-        <button id="send" hidden>Send to a friend</button>
-        <a id="email" target="_blank" rel="noopener">Email a friend</a>
+        <button id="send" hidden>Send link</button>
+        <a id="email" target="_blank" rel="noopener">Email link</a>
         <button id="link">Copy link</button>
         <button id="embed">Copy embed code</button>
+        <button id="file-share" hidden>Prepare video file · 720p · 16.5 MB</button>
+        <a id="download" href="Sunday-Sounds-HD.mp4" download="Sunday-Sounds.mp4">Download video · 720p · 16.5 MB</a>
       </div>
-      <p id="feedback" role="status">Send the link to a friend or paste the embed code into an HTML block on your website.</p>
+      <p id="feedback" role="status">The link opens just the film. To put it on your website, paste the embed code into an HTML block.</p>
       <textarea id="manual" aria-label="Select and copy" readonly rows="2" hidden></textarea>
     </dialog>
     <noscript>JavaScript is required for the film controls.</noscript>
