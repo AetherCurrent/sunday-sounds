@@ -46,7 +46,9 @@ select{border:1px solid #45605f;border-radius:5px;background:#172a2d;color:var(-
 #transcript button:hover,#transcript button[aria-current=true]{background:#193434}
 #transcript time{font:14px Consolas,monospace;color:var(--brass)}
 #transcript span{flex:1;text-align:start;white-space:pre-line;overflow-wrap:anywhere}
-video::cue(.card){background:rgba(41,8,18,.97);color:#fff7e8}
+video::cue(.card){background:rgba(41,8,18,.98);color:#fff7e8}
+video.translated{object-position:-12000px 0;background:radial-gradient(ellipse at 48% -10%,#721831,#430c1a 62%,#180409 100%)}
+video.translated::cue,video.translated::cue(.card){background:transparent;color:#fff6e9;font-weight:400;text-shadow:0 .04em .08em #170108}
 @media(max-width:540px){.picker{font-size:13px;gap:6px}.picker select{padding:8px 4px}.bar div{flex-wrap:wrap}.bar{flex-wrap:nowrap}.bar button{white-space:nowrap}}
 
 </style></head><body>
@@ -120,6 +122,14 @@ for(const [code,native,name,dir] of [...cfg.locales].sort((a,b)=>a[2].localeComp
  const o=new Option(native===name?native:name+' · '+native,code);o.lang=code;pick.add(o)
 }
 let cc,objectUrl,version=0,rows=[],highlight;
+function syncCard(){
+ const track=cc?.track;
+ const card=track?.mode==='showing' && Array.from(track.activeCues||[]).some(c=>/^CARD-[1-7]$/.test(c.id));
+ v.classList.toggle('translated',!!card&&v.currentTime>=357.75&&v.currentTime<399.75);
+}
+v.textTracks.addEventListener('change',syncCard);
+v.addEventListener('seeked',syncCard);
+v.addEventListener('timeupdate',syncCard);
 function mark(){
  const t=v.currentTime, target=rows.find(row=>row.a<=t&&row.b>t)?.node;
  if(highlight===target)return;
@@ -142,7 +152,7 @@ async function choose(){
  const request=++version;
  const off=pick.value==='off',code=off?'en-US':pick.value==='auto'?detected:pick.value;
  const [,native,name,dir]=byCode.get(code),path=cfg.base+'cc/'+code+'.vtt';
- if(cc){cc.track.mode='disabled';cc.remove();cc=null;}
+ if(cc){cc.track.oncuechange=null;cc.track.mode='disabled';cc.remove();cc=null;syncCard()}
  if(objectUrl){URL.revokeObjectURL(objectUrl);objectUrl=null;}
  transcript.replaceChildren();rows=[];$('vtt').href=path;
  statusLine.textContent='Loading '+native+'…';
@@ -160,7 +170,7 @@ async function choose(){
    makeTranscript(cc.track.cues,code,dir);
    statusLine.textContent=off?'Captions off · English transcript':code.startsWith('en-')?native+' · Closed captions':native+' · Draft translation for review';
   };
-  cc.src=objectUrl;v.append(cc);cc.track.mode=off?'hidden':'showing';
+  cc.src=objectUrl;v.append(cc);cc.track.oncuechange=syncCard;cc.track.mode=off?'hidden':'showing';syncCard();
  }catch{problem()}
 }
 const apple=/Mac|iPhone|iPad|iPod/.test(navigator.platform+' '+navigator.userAgent);
